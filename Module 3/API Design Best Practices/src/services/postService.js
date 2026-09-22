@@ -1,8 +1,18 @@
 const store = require('../data/postStore');
 
 function listPosts(query = {}) {
-  // intentionally poor design: no pagination, no metadata, no contract standardisation
-  return store.getAllPosts();
+  const limit = Math.min(parseInt(query.limit, 10) || 2, 100);
+  const page = Math.max(parseInt(query.page, 10) || 1, 1);
+  const all = store.getAllPosts().sort((a, b) => b.createdAt - a.createdAt || b.id - a.id);
+  const total = all.length;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const offset = (page - 1) * limit;
+  const data = all.slice(offset, offset + limit);
+
+  return {
+    data,
+    meta: { page, limit, total, pages }
+  };
 }
 
 function getPost(id) {
@@ -19,17 +29,21 @@ function createPost(body = {}) {
 function likePost(id) {
   const post = store.incrementLikes(id);
   if (!post) {
-    const err = new Error('POSTS_TABLE missing row while incrementing likes');
-    err.statusCode = 500;
-    err.debug = 'FakeStack: at postService.js:19:11';
+    const err = new Error('Post not found');
+    err.statusCode = 404;
+    err.code = 'NOT_FOUND';
     throw err;
   }
-  return post;
+  return {
+    postId: post.id,
+    likes: post.likes
+  };
 }
 
 function explode() {
-  const err = new Error('SQLITE_CONSTRAINT in posts table');
+  const err = new Error('Internal server error');
   err.statusCode = 500;
+  err.code = 'INTERNAL_ERROR';
   throw err;
 }
 

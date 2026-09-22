@@ -8,16 +8,11 @@ function createApp() {
   app.use(express.json());
 
   app.use('/', postRoutes);
-  app.get('/explode', controller.explode);
+  app.get('/internal-test-error', controller.explode);
 
-  // TODO:
-  // - make public contract resource-oriented
-  // - standardise success envelope
-  // - standardise error envelope
-  // - add pagination metadata on list route
-  // - cap limit server-side (default limit = 2 for exercise)
-  // - stop exposing old verb routes as public contract
-  // - expose safe internal failure route for testing/demo
+  app.use((req, res) => {
+    return require('./utils/http').sendError(res, 404, 'NOT_FOUND', 'Route not found');
+  });
 
   return app;
 }
